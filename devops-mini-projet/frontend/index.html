@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gestion des Tâches - Mini-Projet DevOps</title>
+  <style>
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 650px; margin: 50px auto; padding: 0 20px; background: #f8f9fa; color: #333; }
+    .card { background: #fff; padding: 24px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    h2 { margin-top: 0; color: #0d6efd; }
+    .row { display: flex; gap: 10px; margin-bottom: 20px; }
+    input { flex: 1; padding: 10px; border: 1px solid #ced4da; border-radius: 4px; font-size: 15px; }
+    button { padding: 10px 14px; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .btn-add { background: #0d6efd; color: white; }
+    .btn-edit { background: #ffc107; color: #000; }
+    .btn-del { background: #dc3545; color: white; }
+    ul { list-style: none; padding: 0; margin: 0; }
+    li { display: flex; justify-content: space-between; align-items: center; padding: 12px 8px; border-bottom: 1px solid #eee; }
+    .task-text { cursor: pointer; flex: 1; }
+    .done { text-decoration: line-through; color: #6c757d; }
+    .actions { display: flex; gap: 6px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Gestionnaire de Tâches (DevOps)</h2>
+    <div class="row">
+      <input id="taskInput" type="text" placeholder="Nouvelle tâche..." />
+      <button class="btn-add" onclick="addTask()">Ajouter</button>
+    </div>
+    <ul id="taskList"></ul>
+  </div>
+
+  <script>
+    const API = 'http://localhost:5000/api/tasks';
+
+    async function loadTasks() {
+      const res = await fetch(API);
+      const tasks = await res.json();
+      const list = document.getElementById('taskList');
+      list.innerHTML = '';
+      tasks.forEach(t => {
+        const li = document.createElement('li');
+        const safeTitle = t.title.replace(/'/g, "\'");
+        li.innerHTML = `
+          <span class="task-text ${t.completed ? 'done' : ''}" onclick="toggleTask('${t._id}', ${!t.completed}, '${safeTitle}')">${t.title}</span>
+          <div class="actions">
+            <button class="btn-edit" onclick="editTask('${t._id}', '${safeTitle}', ${t.completed})">Modifier</button>
+            <button class="btn-del" onclick="deleteTask('${t._id}')">Supprimer</button>
+          </div>
+        `;
+        list.appendChild(li);
+      });
+    }
+
+    async function addTask() {
+      const input = document.getElementById('taskInput');
+      if (!input.value.trim()) return;
+      await fetch(API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: input.value.trim() })
+      });
+      input.value = '';
+      loadTasks();
+    }
+
+    async function toggleTask(id, completed, title) {
+      await fetch(`${API}/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, completed })
+      });
+      loadTasks();
+    }
+
+    async function editTask(id, oldTitle, completed) {
+      const title = prompt('Modifier la tâche :', oldTitle);
+      if (!title || !title.trim()) return;
+      await fetch(`${API}/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: title.trim(), completed })
+      });
+      loadTasks();
+    }
+
+    async function deleteTask(id) {
+      await fetch(`${API}/${id}`, { method: 'DELETE' });
+      loadTasks();
+    }
+
+    loadTasks();
+  </script>
+</body>
+</html>
