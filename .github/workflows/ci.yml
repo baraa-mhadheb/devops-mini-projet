@@ -3,9 +3,9 @@ name: DevOps CI Pipeline
 
 on:
   push:
-    branches: [main, master]
+    branches: [main]
   pull_request:
-    branches: [main, master]
+    branches: [main]
 
 jobs:
   build:
@@ -17,6 +17,8 @@ jobs:
 
       - name: Check Docker Compose
         run: docker compose config
+        working-directory: ./devops-mini-projet
 
       - name: Build Docker images
         run: docker compose build
+        working-directory: ./devops-mini-projet
